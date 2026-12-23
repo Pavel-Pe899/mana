@@ -961,8 +961,6 @@ class Svet{
       // málo proudu: budovy se opotřebují až na poměr energie, nejvýš na půlku
       if(sp>en&&this.t%20===0){const m=Math.max(0.5,en/sp);for(const b of this.B)if(b.p===p&&b.pr>=1&&!BUD[b.k].obr&&b.hp>BUD[b.k].hp*m)b.hp-=BUD[b.k].hp*0.004;}
       if(H.pen>Math.max(sk,this.o.penize)){H.pen=Math.max(sk,this.o.penize,H.pen-60);if(this.t%200===0)this.ev.push({t:'plno',p});}}}
-  // v kampani má soupeř o 10 % víc peněz z many; ve dvou a ve volné hře mají oba stejně
-  navic(p){return p===1&&this.o.kamp?1.1:1;}
   proud(p){const H=this.hr[p];return H.sp<=H.en?1:Math.max(0.3,H.en/H.sp);}
   // Málo peněz: nedělí se o ně všichni, ale jdou po řadě. Kdo začal první (stavba i výroba), bere první. Další smí utrácet, jen když peníze a běžný příjem (H.prij, průměr za poslední minutu)
   // vystačí i na dodělání všech před ním (+5 = co stojí jeden krok, ať jim nikdo nevezme poslední korunu); kdo má dost, tomu tedy jede všechno naráz.
@@ -1022,7 +1020,7 @@ class Svet{
     if(u.st===1){const t=u.mt;if(M[t]<4){this.mr[t]=0;M[t]=0;u.st=u.nab>=d.nab?2:0;return null;}const dd=DM.hyp(u.x-u.gx,u.z-u.gz);u.ble=dd<6?(u.ble||0)+1:0;if(dd<1.9||(u.ble>40&&dd<5)){const q=Math.min(4.2,M[t],d.nab-u.nab);M[t]-=q;u.nab+=q;u.tez=this.t;if(u.nab>=d.nab-0.5){this.mr[t]=0;u.st=2;}return null;}return [u.gx,u.gz,null];}
     if(u.st===2){if(u.nab<1){u.st=0;return null;}let be=this.id(u.dom||0);if(!be||be.p!==u.p||be.k!=='rafinerie'||be.pr<1||(this.t+u.id)%40===0){be=null;let bd=1e9;for(const b of this.B)if(b.p===u.p&&b.k==='rafinerie'&&b.pr>=1){const q=DM.hyp(b.x-u.x,b.z-u.z)+(b.obs&&b.obs!==u.id?30:0);if(q<bd){bd=q;be=b;}}u.dom=be?be.id:0;}
       if(!be){return null;}if(this.vzd(u.x,u.z,be)<3.4){if(!be.obs||be.obs===u.id||!this.id(be.obs)||this.id(be.obs).st!==3){be.obs=u.id;u.st=3;}return null;}return [be.x,be.z,be];}
-    if(u.st===3){const b=this.id(u.dom);if(!b){u.st=2;return null;}const H=this.hr[u.p],q=Math.min(u.nab,b.hp>BUD.rafinerie.hp*0.98?9:b.hp>BUD.rafinerie.hp*0.66?7:4);u.nab-=q;H.vytezeno+=q;if(u.hp<d.hp)u.hp=Math.min(d.hp,u.hp+d.hp*0.006);const mis=Math.max(H.sklad,this.o.penize)-H.pen;H.pen+=Math.max(0,Math.min(q*this.navic(u.p),mis));b.jede=this.t;if(u.nab<=0.01){u.nab=0;b.obs=0;u.st=0;}return null;}
+    if(u.st===3){const b=this.id(u.dom);if(!b){u.st=2;return null;}const H=this.hr[u.p],q=Math.min(u.nab,b.hp>BUD.rafinerie.hp*0.98?9:b.hp>BUD.rafinerie.hp*0.66?7:4);u.nab-=q;H.vytezeno+=q;if(u.hp<d.hp)u.hp=Math.min(d.hp,u.hp+d.hp*0.006);const mis=Math.max(H.sklad,this.o.penize)-H.pen;H.pen+=Math.max(0,Math.min(q,mis));b.jede=this.t;if(u.nab<=0.01){u.nab=0;b.obs=0;u.st=0;}return null;}
     return null;}
   krokJedn(){const G=this._g||(this._g=new Int32Array(MT*MT)),nx=this._n||(this._n=new Int32Array(400));G.fill(-1);const J=this.J;for(let i=0;i<J.length;i++){const t=this.tXZ(J[i].x,J[i].z);nx[i]=G[t];G[t]=i;}
     for(const u of J.slice()){if(u.hp<=0)continue;const d=JEDN[u.k];let cil=null,jede=null;if(u.cd>0)u.cd--;
@@ -1146,18 +1144,19 @@ Object.assign(Svet.prototype,{
 const BOTI={lehky:{jm:'Lehký',krok:40,vlna:[3,0.8,9],vez:2,harv:2,prvni:3800,pauza:1700,max:12},stredni:{jm:'Střední',krok:16,vlna:[6,2,24],vez:5,harv:4,prvni:2300,pauza:950,max:30},tezky:{jm:'Těžký',krok:7,vlna:[9,3,34],vez:8,harv:6,prvni:1700,pauza:650,max:40}};
 // Kampaň: každá úroveň něco odemkne (OD v pravidla.js) a soupeř přitvrdí. u = základ počítače, d = co se mu změní.
 const UROVNE=[
-  {jm:'První mana',typ:'duny',vel:0,cerv:0,pen:3000,u:'lehky',d:{prvni:4200,vlna:[2,.6,6],max:12,vez:0,harv:2},pop:'Máš jen pěšáky a čtyřkolky. Postav základnu, začni těžit, najdi nepřítele a znič mu všechny budovy.'},
-  {jm:'První tanky',typ:'oazy',vel:0,cerv:0,pen:3000,u:'lehky',d:{prvni:4000,vlna:[3,.7,8],max:16,vez:0},pop:'Postav radar a těžkou továrnu. Tank rozjede pěšáky a rozstřílí budovy.'},
-  {jm:'Obrana',typ:'duny',vel:1,cerv:1,pen:3000,u:'lehky',d:{prvni:3400,vlna:[3,.7,8],max:20,vez:2},pop:'Mapa je větší a nepřítel přijde dřív. Dej věže na horní okraj základny. V písku se probudil červ. Když mu vlnu rozstřílíš, příště to zkusí z jiné strany.'},
-  {jm:'Voda',typ:'oazy',vel:1,cerv:1,pen:3000,u:'lehky',d:{prvni:3300,pauza:1600,vlna:[3,.9,10],max:24,vez:3},pop:'Rypadlo vykope od pramene příkop, který útočníky zpomalí. Voda taky pohání elektrárnu.'},
-  {jm:'Palba zdálky',typ:'kanony',vel:1,cerv:1,pen:3000,u:'lehky',d:{krok:32,prvni:3100,pauza:1500,vlna:[4,1,11],max:29,vez:3},pop:'Raketomet dostřelí dál než věž, ale zblízka se neubrání, tak s ním posílej tanky. Opravna ti spraví, co se vrátí.'},
-  {jm:'Letadla',typ:'duny',vel:2,cerv:1,pen:3000,u:'lehky',d:{krok:26,prvni:3000,pauza:1400,vlna:[4,1.2,13],max:34,vez:4,harv:3},pop:'Největší mapa a daleko k maně. Postav letiště: nosič sám vozí harvestry na pole a zpátky a přenese i tank.'},
-  {jm:'Obrněnci',typ:'kanony',vel:2,cerv:1,pen:3000,u:'lehky',d:{krok:22,prvni:2900,pauza:1300,vlna:[5,1.4,15],max:39,vez:4,harv:3},pop:'Obrněnec má dvě hlavně a tlustý pancíř. Stavební vůz založí druhou základnu.'},
-  {jm:'Vládce písku',typ:'oazy',vel:2,cerv:1,pen:2800,u:'stredni',d:{prvni:2800,pauza:1200,vlna:[5,1.6,17],max:44,vez:4,harv:3},pop:'Nová zbraň pošle na nepřítele písečnou bouři. Pozor, on ji může mít taky.'},
-  {jm:'Poslední bitva',typ:'kanony',vel:2,cerv:1,pen:2800,u:'stredni',d:{krok:14,prvni:2500,pauza:1050,vlna:[6,1.9,20],max:50,vez:6,harv:4},pop:'Máš všechno a nepřítel taky. Vydrž první vlny a pak udeř.'},
+  {jm:'První mana',typ:'duny',vel:0,cerv:0,pen:3000,u:'lehky',d:{prvni:4200,vlna:[2,.6,6],prv:4,voj:8,max:12,vez:0,harv:2},pop:'Máš jen pěšáky a čtyřkolky. Postav základnu, začni těžit, najdi nepřítele a znič mu všechny budovy.'},
+  {jm:'První tanky',typ:'oazy',vel:0,cerv:0,pen:3000,u:'lehky',d:{prvni:4000,vlna:[3,.7,8],prv:5,voj:10,max:16,vez:0},pop:'Postav radar a těžkou továrnu. Tank rozjede pěšáky a rozstřílí budovy.'},
+  {jm:'Obrana',typ:'duny',vel:1,cerv:1,pen:3000,u:'lehky',d:{prvni:3700,pauza:1950,vlna:[3,.6,7],prv:6,voj:12,max:20,vez:2},pop:'Mapa je větší a nepřítel přijde dřív. Dej věže na horní okraj základny. V písku se probudil červ. Když mu vlnu rozstřílíš, příště to zkusí z jiné strany.'},
+  {jm:'Voda',typ:'oazy',vel:1,cerv:1,pen:3000,u:'lehky',d:{prvni:3600,pauza:1900,vlna:[3,.7,8],prv:7,voj:13,max:24,vez:3},pop:'Rypadlo vykope od pramene příkop, který útočníky zpomalí. Voda taky pohání elektrárnu.'},
+  {jm:'Palba zdálky',typ:'kanony',vel:1,cerv:1,pen:3000,u:'lehky',d:{krok:32,prvni:3400,pauza:1750,vlna:[4,.9,10],prv:8,voj:15,max:29,vez:3},pop:'Raketomet dostřelí dál než věž, ale zblízka se neubrání, tak s ním posílej tanky. Opravna ti spraví, co se vrátí.'},
+  {jm:'Letadla',typ:'duny',vel:2,cerv:1,pen:3000,u:'lehky',d:{krok:26,prvni:3400,pauza:1750,vlna:[4,1,11],prv:8,voj:16,max:34,vez:4,harv:3},pop:'Největší mapa a daleko k maně. Postav letiště: nosič sám vozí harvestry na pole a zpátky a přenese i tank.'},
+  {jm:'Obrněnci',typ:'kanony',vel:2,cerv:1,pen:3000,u:'lehky',d:{krok:22,prvni:3400,pauza:1900,vlna:[4,.9,11],prv:9,voj:18,max:39,vez:3,harv:2},pop:'Obrněnec má dvě hlavně a tlustý pancíř. Stavební vůz založí druhou základnu.'},
+  {jm:'Vládce písku',typ:'oazy',vel:2,cerv:1,pen:2800,u:'stredni',d:{prvni:3200,pauza:1650,vlna:[5,1.3,14],prv:10,voj:22,max:44,vez:4,harv:3},pop:'Nová zbraň pošle na nepřítele písečnou bouři. Pozor, on ji může mít taky.'},
+  {jm:'Poslední bitva',typ:'kanony',vel:2,cerv:1,pen:2800,u:'stredni',d:{krok:14,prvni:2900,pauza:1450,vlna:[6,1.6,17],prv:12,voj:26,max:50,vez:6,harv:4},pop:'Máš všechno a nepřítel taky. Vydrž první vlny a pak udeř.'},
 ];
-// Kampaň je o 10 % těžší, než jsou čísla nahoře: vlny jsou o 5 % větší a chodí o tolik dřív a častěji, a soupeř má z many o 10 % víc peněz (navic v pravidla.js). Změřeno: útoky jsou v průměru o 11 % silnější.
-const TEZSI=1.05;for(const u of UROVNE){const d=Object.assign({},BOTI[u.u],u.d),k=TEZSI;u.d=Object.assign({},u.d,{prvni:Math.round(d.prvni/k),pauza:Math.round(d.pauza/k),krok:Math.max(5,Math.round(d.krok/k)),vlna:d.vlna.map(v=>v*k),max:d.max});}   // max = nejvíc bojových jednotek, stejně pro hráče i počítač
+// Kampaň byla chvíli o 10 % těžší (vlny ×1,05, příjem soupeře ×1,1); na vyšších úrovních to bylo k nevyhrání, tak platí čísla přímo.
+for(const u of UROVNE)u.d=Object.assign({},BOTI[u.u],u.d);   // max = nejvíc bojových jednotek, stejně pro hráče i počítač
+// prv = strop první vlny, další rostou o vlna[1]. Dřív jel do první vlny každý, kdo byl doma, takže jich na sedmé úrovni přijelo 18 místo pěti. voj = kolik bojových jednotek si počítač drží; limit max má stejný jako hráč, jen ho nevyužije celý.
 class Bot{
   constructor(sv,p,uroven,seed,uprava){this.s=sv;this.p=p;this.u=BOTI[uroven]?uroven:'stredni';this.d=Object.assign({},BOTI[this.u],uprava);this.rnd=mulberry32((seed|0)*31+p+5);this.vlna=0;this.dalsi=this.d.prvni;this.utoci=[];this.kan=0;this.pruz=0;this.st=0;this.bity=0;this.ztr=[];this.sk=[];}
   uloz(){return {u:this.u,p:this.p,vlna:this.vlna,dalsi:this.dalsi,utoci:this.utoci,kan:this.kan,pruz:this.pruz,st:this.st,bity:this.bity,ztr:this.ztr,sk:this.sk};}
@@ -1200,7 +1199,7 @@ class Bot{
     const fr=k=>B.reduce((a,b)=>a+b.fr.filter(x=>x===k).length,0),cel=s.pocet(p);
     if(ho('tovarna')&&hv.length+fr('harvestr')<d.harv&&fr('harvestr')<1&&hv.length+fr('harvestr')<ho('rafinerie')*2+1)pov({c:'vyrob',k:'harvestr'});
     const lt=s.L.filter(l=>l.p===p).length+fr('nosic');if(ho('letiste')&&H.pen>550&&fr('nosic')<1&&lt<(hv.length>3?2:1))pov({c:'vyrob',k:'nosic'});
-    const rez=stavi&&H.pen<500?0:1;if(cel<d.max&&rez){for(const b of B){if(b.pr<1||b.fr.length>=1)continue;const r=this.rnd();
+    const rez=stavi&&H.pen<500?0:1;if(cel<(d.voj||d.max)&&rez){for(const b of B){if(b.pr<1||b.fr.length>=1)continue;const r=this.rnd();
         if(b.k==='tovarna'&&H.pen>220)pov({c:'vyrob',b:b.id,k:r<0.2&&boj.length>4&&sm('salvomet')?'salvomet':r<0.42&&sm('obrnenec')&&ho('opravna')&&H.pen>700?'obrnenec':'tank'});
         else if(b.k==='garaz'&&sm('rypadlo')&&H.pen>300&&!J.some(u=>u.k==='rypadlo')&&this.u!=='lehky'&&s.t>1500)pov({c:'vyrob',b:b.id,k:'rypadlo'});
         else if(b.k==='garaz'&&H.pen>160&&(boj.filter(u=>u.k==='ctyrka').length<3||!ho('tovarna')&&boj.length<8))pov({c:'vyrob',b:b.id,k:'ctyrka'});
@@ -1234,7 +1233,7 @@ class Bot{
     const cilUt=(x,z)=>{let be=null,bs=1e9;for(const b of zn){const q=DM.hyp(b.x-x,b.z-z)-(vaha[b.k]||0)*7;if(!jeZed(b.k)&&q<bs){bs=q;be=b;}}return be?[be.x,be.z]:this.hledej();};
     if(s.t>=this.dalsi){const pot=Math.max(d.vlna[0]-1,Math.min(d.vlna[2],Math.round(d.vlna[0]+this.vlna*d.vlna[1]))-Math.floor((s.t-this.dalsi)/140));   // čím déle čeká, tím menší vlna mu stačí
       const j=volni.filter(u=>u.hp>JEDN[u.k].hp*0.45&&u.o!=='r').sort((a,b)=>b.id-a.id);
-      if(j.length>=pot&&!vet){const ob=this.bity&&zn.length&&this.rnd()>.15?this.objizdka(zx,zz,zn,vaha):null,w=j.slice(0,ob&&this.u==='lehky'?Math.max(2,pot):Math.max(pot,j.length-2));   // lehký soupeř zkouší novou stranu jen menší skupinou
+      if(j.length>=pot&&!vet){const ob=this.bity&&zn.length&&this.rnd()>.15?this.objizdka(zx,zz,zn,vaha):null,w=j.slice(0,ob&&this.u==='lehky'?Math.max(2,pot):Math.max(pot,d.prv?Math.min(j.length-2,Math.round(Math.min(d.prv+this.vlna*d.vlna[1],d.vlna[2]*1.3))):j.length-2));   // lehký soupeř zkouší novou stranu jen menší skupinou
         this.utoci.push(...w.map(u=>u.id));this.vlna++;this.dalsi=s.t+d.pauza;const c=ob?ob.c:cilUt(zx,zz),k=ob&&ob.w.length?ob.w[0]:c;this.sk.push({u:Object.fromEntries(w.map(u=>[u.id,[u.x,u.z]])),n:w.length,w:ob&&ob.w.length?ob.w:null,c,t:s.t});pov({c:'utok',u:w.map(u=>u.id),x:k[0],z:k[1]});
         // cestou je příkop nebo val? rypadlo jede s vlnou a srovná ho
         const ry=J.find(u=>u.k==='rypadlo'&&u.o==='s');if(ry){const dl=DM.hyp(c[0]-zx,c[1]-zz),P=s.pole;for(let q=20;q<dl;q+=2){const x=zx+(c[0]-zx)*q/dl,z=zz+(c[1]-zz)*q/dl,i=Math.floor(z)*MN+Math.floor(x);if(!vPulce(p,z)&&s.zna[p][s.tXZ(x,z)]&&(P.H0[i]-P.H[i]>0.9||s.val[s.tXZ(x,z)])){pov({c:'ter',m:'zasyp',b:[x-3,z,x+3,z]});break;}}}}
